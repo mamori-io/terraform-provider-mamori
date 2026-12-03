@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -24,6 +25,24 @@ func TestResourceSchemas(t *testing.T) {
 		}
 		if d := resp.Schema.ValidateImplementation(ctx); d.HasError() {
 			t.Errorf("%s: invalid schema: %v", meta.TypeName, d)
+		}
+	}
+}
+
+func TestDataSourceSchemas(t *testing.T) {
+	ctx := context.Background()
+	p := New("test")()
+	for _, f := range p.DataSources(ctx) {
+		d := f()
+		var meta datasource.MetadataResponse
+		d.Metadata(ctx, datasource.MetadataRequest{ProviderTypeName: "mamori"}, &meta)
+		var resp datasource.SchemaResponse
+		d.Schema(ctx, datasource.SchemaRequest{}, &resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("%s: schema: %v", meta.TypeName, resp.Diagnostics)
+		}
+		if diags := resp.Schema.ValidateImplementation(ctx); diags.HasError() {
+			t.Errorf("%s: invalid schema: %v", meta.TypeName, diags)
 		}
 	}
 }

@@ -78,6 +78,24 @@ tofu import mamori_role.analysts analysts
 tofu import mamori_role_grant.alice_analysts analysts:alice
 ```
 
+## Data sources
+
+| Data source     | Reads                                                   |
+| --------------- | ------------------------------------------------------- |
+| `mamori_secret` | A plain secret's value from the mamori vault, by `name` |
+
+`mamori_secret` returns `value` (sensitive) along with `id`, `protocol`, `username`, `hostname` and `description`. The provider's user needs permission to reveal the secret, and every plan or refresh reveals it again, which mamori logs. The value ends up in the state, so keep the state encrypted. Multi-part secrets can't be read whole; read each part by its own name.
+
+```hcl
+data "mamori_secret" "db" {
+  name = "prod-db-password"
+}
+
+provider "postgresql" {
+  password = data.mamori_secret.db.value
+}
+```
+
 ### Permissions
 
 `mamori_permission` grants one permission, chosen by `type`:
@@ -123,7 +141,7 @@ resource "mamori_requestable_resource" "alice_bastion" {
 
 These come from what the mamori server API exposes:
 
-- Secret values and SSH, remote desktop and datasource passwords are never returned by the server, so changes made outside Terraform are not detected.
+- The `mamori_secret` resource can't read its value back, and SSH, remote desktop and datasource passwords are never returned by the server, so changes made outside Terraform are not detected. (The `mamori_secret` data source reveals the value explicitly.)
 - `mamori_user.password` is only used when the user is created. Changing it later has no effect.
 - `mamori_datasource` only detects whether the datasource exists. Removing a setting from the configuration does not clear it on the server.
 - Policy permissions can't be read back, so a `policy` grant is assumed to still exist.

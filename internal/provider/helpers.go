@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
@@ -30,6 +31,24 @@ func (r *clientResource) Configure(_ context.Context, req resource.ConfigureRequ
 		return
 	}
 	r.client = c
+}
+
+// clientDataSource is embedded by every data source to receive the logged-in
+// client from the provider.
+type clientDataSource struct {
+	client *mamori.Client
+}
+
+func (d *clientDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+	if req.ProviderData == nil {
+		return
+	}
+	c, ok := req.ProviderData.(*mamori.Client)
+	if !ok {
+		resp.Diagnostics.AddError("Unexpected provider data", fmt.Sprintf("expected *mamori.Client, got %T", req.ProviderData))
+		return
+	}
+	d.client = c
 }
 
 // isNotFound reports whether err means the remote object does not exist.
